@@ -9,7 +9,7 @@ const nunito = Nunito({
   display: "swap",
 });
 
-const siteName = process.env.NEXT_PUBLIC_SITE_NAME || "ShopCatalog";
+const siteName = process.env.NEXT_PUBLIC_SITE_NAME || "RapyShop";
 
 export const metadata: Metadata = {
   title: `${siteName} — Katalog Produk Pilihan Shopee`,

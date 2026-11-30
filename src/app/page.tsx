@@ -4,7 +4,7 @@ import { CatalogView } from "@/components/CatalogView";
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const siteName = process.env.NEXT_PUBLIC_SITE_NAME || "ShopCatalog";
+  const siteName = process.env.NEXT_PUBLIC_SITE_NAME || "RapyShop";
   const { featured, sections, allProducts } = await getCatalogData();
 
   return (

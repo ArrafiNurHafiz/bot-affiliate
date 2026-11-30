@@ -1,4 +1,4 @@
-# PRD — Katalog Affiliate Shopee (ShopCatalog)
+# PRD — Katalog Affiliate Shopee (RapyShop)
 
 Versi: 1.0 | Tanggal: 2026-11-30 | Status: Draft (Menunggu Review User)
 

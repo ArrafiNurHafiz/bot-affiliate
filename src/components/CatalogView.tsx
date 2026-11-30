@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Search, ShoppingBag, X } from "lucide-react";
 import type {
   CatalogCategorySection,
@@ -25,6 +25,7 @@ export function CatalogView({
 }: CatalogViewProps) {
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>("all");
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const isFiltered = query.trim().length > 0 || activeCategory !== "all";
 
@@ -71,6 +72,7 @@ export function CatalogView({
               strokeWidth={2.5}
             />
             <input
+              ref={searchInputRef}
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -93,8 +95,14 @@ export function CatalogView({
       </header>
 
       <main className="flex-1 pb-14">
-        {/* Hero Banner only when browsing default view */}
-        {!isFiltered && featured && <HeroBanner product={featured} />}
+        {/* Hero Banner always visible in default view (featured product or brand welcome) */}
+        {!isFiltered && (
+          <HeroBanner
+            siteName={siteName}
+            product={featured}
+            onFocusSearch={() => searchInputRef.current?.focus()}
+          />
+        )}
 
         {/* Category Pills */}
         {sections.length > 0 && (

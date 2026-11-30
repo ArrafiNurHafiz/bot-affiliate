@@ -1,4 +1,4 @@
-# ShopCatalog — Katalog Affiliate Shopee
+# RapyShop — Katalog Affiliate Shopee
 
 Website katalog produk affiliate Shopee dengan tata letak ala **Netflix** (Hero Banner + kategori horizontal) dan gaya visual **Duolingo** (kartu membulat, tombol taktil 3D), terintegrasi langsung dengan **Bot Telegram di VPS** melalui REST API dan siap dideploy ke **Vercel**.
 

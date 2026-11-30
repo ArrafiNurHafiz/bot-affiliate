@@ -1,4 +1,4 @@
-# Status Proyek — ShopCatalog (Katalog Affiliate Shopee)
+# Status Proyek — RapyShop (Katalog Affiliate Shopee)
 
 Terakhir diperbarui: 2026-11-30
 Mode Kerja: **Mode A (Proyek Baru)** — Implementasi MVP Selesai & Terverifikasi Build/Test

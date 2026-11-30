@@ -1,4 +1,4 @@
-# Design System — ShopCatalog (Netflix Layout × Duolingo Style)
+# Design System — RapyShop (Netflix Layout × Duolingo Style)
 
 Versi: 1.0 | Tanggal: 2026-11-30 | Acuan: `PRD.md@v1.0`
 

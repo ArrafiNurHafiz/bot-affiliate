@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, ShoppingBag, X } from "lucide-react";
 import type {
   CatalogCategorySection,
@@ -26,6 +26,33 @@ export function CatalogView({
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const heroPool = useMemo(() => {
+    const withImage = allProducts.filter((p) => Boolean(p.imageUrl));
+    if (withImage.length > 0) return withImage;
+    if (allProducts.length > 0) return allProducts;
+    return featured ? [featured] : [];
+  }, [allProducts, featured]);
+
+  const [heroIndex, setHeroIndex] = useState(0);
+
+  useEffect(() => {
+    if (heroPool.length <= 1) return;
+    setHeroIndex(Math.floor(Math.random() * heroPool.length));
+    const timer = window.setInterval(() => {
+      setHeroIndex((prev) => {
+        if (heroPool.length <= 1) return 0;
+        let next = Math.floor(Math.random() * heroPool.length);
+        if (next === prev) {
+          next = (prev + 1) % heroPool.length;
+        }
+        return next;
+      });
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [heroPool]);
+
+  const activeHero = heroPool[heroIndex] ?? featured;
 
   const isFiltered = query.trim().length > 0 || activeCategory !== "all";
 
@@ -99,7 +126,7 @@ export function CatalogView({
         {!isFiltered && (
           <HeroBanner
             siteName={siteName}
-            product={featured}
+            product={activeHero}
             onFocusSearch={() => searchInputRef.current?.focus()}
           />
         )}

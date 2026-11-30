@@ -185,6 +185,7 @@ async def main() -> None:
             [
                 BotCommand(command="produk", description="🛒 Tambah produk Shopee ke katalog + draft"),
                 BotCommand(command="pilih", description="📦 Pilih produk dari katalog untuk dijadwalkan"),
+                BotCommand(command="ganti", description="🔄 Ganti produk/link yang stoknya habis (#nomor)"),
             ]
             if affiliate_active
             else []

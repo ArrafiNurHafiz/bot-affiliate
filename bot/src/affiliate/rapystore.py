@@ -135,15 +135,17 @@ class RapystoreClient:
         title: str | None = None,
         price_text: str | None = None,
         image_url: str | None = None,
+        affiliate_url: str | None = None,
         category: str | None = None,
         badge: str | None = None,
     ) -> dict[str, Any]:
-        """Update product metadata (title, priceText, imageUrl) on RapyShop."""
+        """Update product metadata (title, priceText, imageUrl, affiliateUrl) on RapyShop."""
         body: dict[str, Any] = {}
         for key, value in (
             ("title", title),
             ("priceText", price_text),
             ("imageUrl", image_url),
+            ("affiliateUrl", affiliate_url),
             ("category", category),
             ("badge", badge),
         ):

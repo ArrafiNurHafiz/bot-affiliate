@@ -619,6 +619,124 @@ def create_router(
             parse_mode="HTML",
         )
 
+    @router.message(Command("ganti"))
+    async def handle_ganti(message: Message, state: FSMContext) -> None:
+        """Replace an out-of-stock/dead product at #<num> with a new Shopee link/photo."""
+        if not affiliate_enabled:
+            await message.answer("🛒 Fitur affiliate belum aktif.")
+            return
+        await state.clear()
+        raw_text = (message.caption or message.text or "").strip()
+        shopee_url = extract_shopee_url(raw_text)
+        m_num = re.search(r"(?:^|\s)#?(\d+)(?:\s|$)", raw_text[len("/ganti"):])
+        if not m_num or not shopee_url:
+            await message.answer(
+                "🔄 <b>Ganti Produk Katalog</b>\n\n"
+                "Format: <code>/ganti &lt;nomor&gt; &lt;link_shopee&gt; | Nama Baru | Harga</code>\n"
+                "Contoh: <code>/ganti 4 https://s.shopee.co.id/xxxxx</code>\n"
+                "<i>(Boleh sekalian lampirkan foto baru.)</i>",
+                parse_mode="HTML",
+            )
+            return
+
+        prod_num = int(m_num.group(1))
+        try:
+            products = await pipeline._rapystore_client.list_products(limit=100)
+        except Exception as exc:
+            await message.answer(f"❌ Gagal mengambil katalog: {html.escape(str(exc))}")
+            return
+
+        target = None
+        for p in products:
+            t = str(p.get("title") or "")
+            if re.match(rf"^#{prod_num}(?:\s|-|$)", t):
+                target = p
+                break
+        if target is None:
+            await message.answer(f"❌ Produk nomor <b>#{prod_num}</b> tidak ditemukan di katalog.", parse_mode="HTML")
+            return
+
+        pid = str(target["id"])
+        # Parse optional "| Nama | Harga"
+        after_url = raw_text.split(shopee_url, 1)[1].strip() if shopee_url in raw_text else ""
+        if after_url.startswith("|"):
+            after_url = after_url[1:].strip()
+        parts = [x.strip() for x in after_url.split("|") if x.strip()] if after_url else []
+        new_name = parts[0][:200] if parts and len(parts[0]) >= 2 else None
+        new_price = parts[1][:40] if len(parts) > 1 else None
+
+        post_copy_path = ""
+        visual_desc = ""
+        if message.photo:
+            await message.answer(f"🔄 Mengganti <b>#{prod_num}</b> &amp; menganalisis foto baru...", parse_mode="HTML")
+            try:
+                _, _, post_copy_path = await _save_telegram_catalog_photo(message)
+                new_name, new_price, visual_desc = await _analyze_product_photo(
+                    post_copy_path, new_name, new_price
+                )
+            except Exception as exc:
+                logger.warning("Failed to process photo for /ganti: %s", exc)
+        else:
+            await message.answer(f"🔄 Memperbarui link produk <b>#{prod_num}</b>...", parse_mode="HTML")
+
+        numbered_title = format_numbered_title(prod_num, new_name) if new_name else f"#{prod_num}"
+        try:
+            updated = await pipeline._rapystore_client.update_product(
+                pid,
+                title=numbered_title,
+                price_text=new_price,
+                affiliate_url=shopee_url,
+            )
+            target.update({k: v for k, v in updated.items() if v is not None})
+            target["title"] = numbered_title
+            target["affiliateUrl"] = shopee_url
+            if new_price:
+                target["priceText"] = new_price
+        except Exception as exc:
+            await message.answer(f"❌ Gagal update produk #{prod_num}: {html.escape(str(exc))}")
+            return
+
+        if post_copy_path:
+            try:
+                uploaded = await pipeline._rapystore_client.upload_product_image(pid, post_copy_path)
+                target.update({k: v for k, v in uploaded.items() if v is not None})
+            except Exception as exc:
+                logger.warning("Failed to upload replacement image for #%s: %s", prod_num, exc)
+
+        # Reactivate if previously marked dead & cancel stale queued posts for old link
+        try:
+            post_repo._conn.execute("DELETE FROM affiliate_product_state WHERE katalog_id = ?", (pid,))
+            post_repo._conn.execute(
+                "UPDATE posts SET status = 'CANCELLED' WHERE doc_filename = ? AND status IN ('SCHEDULED', 'PENDING_APPROVAL')",
+                (f"affiliate_{pid}.txt",),
+            )
+            post_repo._conn.commit()
+        except Exception:
+            logger.warning("Failed to reset affiliate state on /ganti", exc_info=True)
+
+        if not message.photo and not new_name:
+            await state.set_state(ProductState.waiting_details)
+            await state.update_data(shopee_url=shopee_url, product=target, prod_num=prod_num)
+            skip_kb = InlineKeyboardMarkup(
+                inline_keyboard=[[InlineKeyboardButton(text="⏭️ Lewati & Buat Draft", callback_data="produk:skip")]]
+            )
+            await message.answer(
+                f"✅ Link <b>#{prod_num}</b> sudah diganti!\n\n"
+                "Kirim <b>foto produk baru</b> (boleh pakai caption <code>Nama Produk | Harga</code>) "
+                "agar gambar &amp; nama di website ikut terbarukan.",
+                reply_markup=skip_kb,
+                parse_mode="HTML",
+            )
+            return
+
+        await _finish_produk_draft(
+            message,
+            shopee_url,
+            target,
+            local_media_path=post_copy_path,
+            visual_description=visual_desc,
+        )
+
     @router.message(Command("pilih"))
     async def handle_pilih(message: Message, state: FSMContext) -> None:
         await state.clear()
@@ -725,6 +843,9 @@ def create_router(
             )
             primary_cmds.append(
                 "📦 <code>/pilih</code> — pilih produk yang sudah ada di katalog untuk dijadwalkan"
+            )
+            primary_cmds.append(
+                "🔄 <code>/ganti &lt;no&gt; &lt;link&gt;</code> — ganti produk/link yang habis tanpa ubah nomor"
             )
         if buzzer_enabled:
             primary_cmds.append("🆕 <code>/newpost</code> — buat 1–10 post dari PDF/DOCX + media")

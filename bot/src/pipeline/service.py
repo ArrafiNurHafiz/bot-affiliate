@@ -288,13 +288,38 @@ class ContentPipeline:
 
         now_wib = datetime.now(_WIB_TZ)
         heatmap = self._insights_repo.get_hour_heatmap()
-        scheduled_at_utc = (now_wib + timedelta(hours=1)).astimezone(timezone.utc).isoformat()
-        recommended_time_wib = (now_wib + timedelta(hours=1)).strftime("%Y-%m-%d %H:%M")
-        engine = compute_best_slot_wib(heatmap, now_wib)
+        avoid_wib: list[datetime] = []
+        for sched in self._post_repo.list_scheduled_posts():
+            raw_ts = str(sched.get("scheduled_at_utc") or "")
+            if raw_ts:
+                try:
+                    avoid_wib.append(datetime.fromisoformat(raw_ts).astimezone(_WIB_TZ))
+                except ValueError:
+                    pass
+
+        engine = compute_best_slot_wib(heatmap, now_wib, avoid_datetimes=avoid_wib)
         if engine is not None:
             slot, note = engine
-            scheduled_at_utc = slot.astimezone(timezone.utc).isoformat()
-            recommended_time_wib = slot.strftime("%Y-%m-%d %H:%M")
+        else:
+            # Fallback: pick next open active hour (07:00-22:59 WIB) >= 60 min away from existing posts
+            slot = now_wib + timedelta(hours=1)
+            peak_hours = [19, 20, 21, 12, 13, 18, 8, 9, 17, 22, 11, 15, 10, 14, 16, 7]
+            found = None
+            for day_offset in range(4):
+                day = (now_wib + timedelta(days=day_offset)).date()
+                for h in peak_hours:
+                    cand = datetime.combine(day, datetime.min.time()).replace(hour=h, tzinfo=_WIB_TZ)
+                    if cand <= now_wib + timedelta(minutes=20):
+                        continue
+                    if all(abs(cand - other) >= timedelta(minutes=60) for other in avoid_wib):
+                        found = cand
+                        break
+                if found is not None:
+                    break
+            slot = found or (now_wib + timedelta(hours=1))
+
+        scheduled_at_utc = slot.astimezone(timezone.utc).isoformat()
+        recommended_time_wib = slot.strftime("%Y-%m-%d %H:%M")
 
         self._post_repo.update_draft_ai(
             post_id=post_id,

@@ -10,7 +10,7 @@ import re
 
 import httpx
 
-_RETRY_STATUS_CODES = {429, 502, 503, 504}
+_RETRY_STATUS_CODES = {403, 429, 502, 503, 504}
 
 _MAX_CAPTION_LEN = 500
 _CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*\n?(.*?)\n?```$", re.DOTALL | re.IGNORECASE)
@@ -553,13 +553,16 @@ class NousCopywriter:
 
         try:
             for attempt in range(4):
+                req_payload = payload
+                if attempt >= 2 and payload.get("model") == "tencent/hy4-flash:free":
+                    req_payload = {**payload, "model": "stepfun/step-3.7-flash:free"}
                 if self._http_client is not None:
-                    response = await self._http_client.post(url, json=payload, headers=headers)
+                    response = await self._http_client.post(url, json=req_payload, headers=headers)
                 else:
                     async with httpx.AsyncClient(timeout=60.0) as client:
-                        response = await client.post(url, json=payload, headers=headers)
+                        response = await client.post(url, json=req_payload, headers=headers)
                 if response.status_code in _RETRY_STATUS_CODES and attempt < 3:
-                    await asyncio.sleep(1.5 * (2**attempt))
+                    await asyncio.sleep(1.0 * (attempt + 1))
                     continue
                 response.raise_for_status()
                 data = response.json()

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import httpx
 
-_RETRY_STATUS_CODES = {429, 502, 503, 504}
+_RETRY_STATUS_CODES = {403, 429, 502, 503, 504}
 
 _VISION_PROMPT = (
     "Describe the visual content concisely for a social media copywriter. "
@@ -71,11 +71,12 @@ class VisionAnalyzer:
 
         try:
             for attempt in range(4):
+                req_payload = {**payload, "model": "stepfun/step-3.7-flash:free"} if (attempt >= 1 and payload.get("model") == "tencent/hy4-flash:free") else payload
                 if self._http_client is not None:
-                    response = await self._http_client.post(url, json=payload, headers=headers)
+                    response = await self._http_client.post(url, json=req_payload, headers=headers)
                 else:
                     async with httpx.AsyncClient(timeout=60.0) as client:
-                        response = await client.post(url, json=payload, headers=headers)
+                        response = await client.post(url, json=req_payload, headers=headers)
                 if response.status_code in _RETRY_STATUS_CODES and attempt < 3:
                     await asyncio.sleep(1.5 * (2**attempt))
                     continue
@@ -133,11 +134,12 @@ class VisionAnalyzer:
         url = f"{self._base_url}/chat/completions"
         try:
             for attempt in range(3):
+                req_payload = {**payload, "model": "stepfun/step-3.7-flash:free"} if (attempt >= 1 and payload.get("model") == "tencent/hy4-flash:free") else payload
                 if self._http_client is not None:
-                    response = await self._http_client.post(url, json=payload, headers=headers)
+                    response = await self._http_client.post(url, json=req_payload, headers=headers)
                 else:
                     async with httpx.AsyncClient(timeout=60.0) as client:
-                        response = await client.post(url, json=payload, headers=headers)
+                        response = await client.post(url, json=req_payload, headers=headers)
                 if response.status_code in _RETRY_STATUS_CODES and attempt < 2:
                     await asyncio.sleep(1.5 * (2**attempt))
                     continue

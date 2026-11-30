@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Threads Auto-Poster & Views Optimizer Architecture",
+    "output": "docs/arsitektur/arsitektur.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Telegram User",
+      "sublabel": "Whitelisted ID"
+    },
+    {
+      "id": "bot",
+      "type": "frontend",
+      "label": "Telegram Bot",
+      "sublabel": "aiogram 3.x"
+    },
+    {
+      "id": "pipeline",
+      "type": "backend",
+      "label": "Content Pipeline",
+      "sublabel": "Orchestrator"
+    },
+    {
+      "id": "extractors",
+      "type": "backend",
+      "label": "Doc & Video Extractor",
+      "sublabel": "pypdf / docx / ffmpeg"
+    },
+    {
+      "id": "vision_ai",
+      "type": "cloud",
+      "label": "Vision Adapter",
+      "sublabel": "Image & Keyframes"
+    },
+    {
+      "id": "nous_ai",
+      "type": "cloud",
+      "label": "Nous Hermes AI",
+      "sublabel": "Copywriting & Timing"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "SQLite Store",
+      "sublabel": "posts / insights / tokens"
+    },
+    {
+      "id": "scheduler",
+      "type": "backend",
+      "label": "APScheduler",
+      "sublabel": "Publish & Sync Jobs"
+    },
+    {
+      "id": "media_server",
+      "type": "security",
+      "label": "Signed Media Server",
+      "sublabel": "FastAPI + HTTPS Proxy"
+    },
+    {
+      "id": "threads_api",
+      "type": "external",
+      "label": "Threads Graph API",
+      "sublabel": "Publish & Insights"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Linux VPS (24/7 Runtime)",
+      "wraps": ["bot", "pipeline", "extractors", "db", "scheduler", "media_server"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user-to-bot",
+      "from": "user",
+      "to": "bot",
+      "label": "PDF/DOCX, media, Approve",
+      "variant": "emphasis"
+    },
+    {
+      "id": "bot-to-pipeline",
+      "from": "bot",
+      "to": "pipeline",
+      "label": "process / regenerate"
+    },
+    {
+      "id": "pipeline-to-bot",
+      "from": "pipeline",
+      "to": "bot",
+      "label": "preview & WTB time",
+      "variant": "dashed"
+    },
+    {
+      "id": "pipeline-to-extractors",
+      "from": "pipeline",
+      "to": "extractors",
+      "label": "extract text & frames"
+    },
+    {
+      "id": "pipeline-to-vision",
+      "from": "pipeline",
+      "to": "vision_ai",
+      "label": "describe media"
+    },
+    {
+      "id": "pipeline-to-nous",
+      "from": "pipeline",
+      "to": "nous_ai",
+      "label": "caption + best hour"
+    },
+    {
+      "id": "pipeline-to-db",
+      "from": "pipeline",
+      "to": "db",
+      "label": "read insights / save draft"
+    },
+    {
+      "id": "bot-to-db",
+      "from": "bot",
+      "to": "db",
+      "label": "mark SCHEDULED"
+    },
+    {
+      "id": "scheduler-to-db",
+      "from": "scheduler",
+      "to": "db",
+      "label": "poll due & store metrics"
+    },
+    {
+      "id": "scheduler-to-threads",
+      "from": "scheduler",
+      "to": "threads_api",
+      "label": "publish & sync insights",
+      "variant": "emphasis"
+    },
+    {
+      "id": "threads-to-media",
+      "from": "threads_api",
+      "to": "media_server",
+      "label": "fetch signed HTTPS media",
+      "variant": "security"
+    },
+    {
+      "id": "scheduler-to-bot",
+      "from": "scheduler",
+      "to": "bot",
+      "label": "publish alert",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Human-in-the-Loop",
+      "items": [
+        "Whitelisted single Telegram user",
+        "Preview caption + WIB time + reason before scheduling"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Hybrid AI & Insights",
+      "items": [
+        "PDF/DOCX text + ffmpeg keyframes + Vision Adapter",
+        "Nous Hermes optimizes hook for views using historical Threads Insights"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Secure Media & Token",
+      "items": [
+        "Short-lived HMAC signed HTTPS URLs for Meta media fetch",
+        "Auto-cleanup after publish & 60-day token refresh job"
+      ]
+    }
+  ]
+}

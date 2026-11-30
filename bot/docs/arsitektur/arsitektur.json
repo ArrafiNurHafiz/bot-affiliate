@@ -1,0 +1,135 @@
+{
+  "project": "threads-autoposter",
+  "version": "1.0.0",
+  "updated": "2026-11-28",
+  "prd_ref": "PRD.md@v1.0",
+  "tech_stack": {
+    "frontend": ["Telegram Bot UI (Inline Keyboards)"],
+    "backend": ["Python 3.12", "aiogram 3.x", "FastAPI", "APScheduler", "pypdf", "python-docx", "ffmpeg", "httpx"],
+    "database": ["SQLite"],
+    "infra": ["Linux VPS", "Caddy / Nginx (HTTPS Reverse Proxy)", "systemd / Docker"]
+  },
+  "layers": [
+    { "id": "interface", "name": "Telegram & HTTP Edge", "folders": ["src/bot", "src/media_server"], "depends_on": ["application"] },
+    { "id": "application", "name": "Orchestration & Scheduling", "folders": ["src/pipeline", "src/scheduler"], "depends_on": ["ai", "integrations", "storage"] },
+    { "id": "ai", "name": "Document, Vision & Copywriting AI", "folders": ["src/extractors", "src/ai"], "depends_on": [] },
+    { "id": "integrations", "name": "External APIs", "folders": ["src/threads"], "depends_on": [] },
+    { "id": "storage", "name": "Persistence", "folders": ["src/db"], "depends_on": [] }
+  ],
+  "modules": [
+    {
+      "id": "bot",
+      "folder": "src/bot",
+      "responsibility": "Menangani perintah Telegram, whitelist user ID, upload PDF/DOCX & foto/video, serta tombol approval interaktif.",
+      "fr_refs": ["FR-001", "FR-002", "FR-007"],
+      "depends_on": ["pipeline", "scheduler", "db"],
+      "exposes": ["start_bot()", "send_preview()", "send_notification()"],
+      "agent_file": "src/bot/agents.md"
+    },
+    {
+      "id": "extractors",
+      "folder": "src/extractors",
+      "responsibility": "Ekstraksi teks dari PDF/DOCX dan ekstraksi keyframe video via ffmpeg.",
+      "fr_refs": ["FR-003", "FR-004"],
+      "depends_on": [],
+      "exposes": ["extract_document_text()", "extract_video_keyframes()"],
+      "agent_file": "src/extractors/agents.md"
+    },
+    {
+      "id": "ai",
+      "folder": "src/ai",
+      "responsibility": "Adapter Vision untuk analisis foto/keyframe dan adapter Nous Hermes untuk copywriting caption (<=500 char) + rekomendasi jam upload WIB.",
+      "fr_refs": ["FR-004", "FR-006"],
+      "depends_on": [],
+      "exposes": ["analyze_media_visual()", "generate_post_draft()"],
+      "agent_file": "src/ai/agents.md"
+    },
+    {
+      "id": "pipeline",
+      "folder": "src/pipeline",
+      "responsibility": "Mengorkestrasi alur dari input mentah -> ekstraksi -> insights context -> AI draft -> simpan DRAFT/PENDING_APPROVAL.",
+      "fr_refs": ["FR-003", "FR-004", "FR-005", "FR-006"],
+      "depends_on": ["extractors", "ai", "db"],
+      "exposes": ["process_submission()", "regenerate_caption()"],
+      "agent_file": "src/pipeline/agents.md"
+    },
+    {
+      "id": "threads",
+      "folder": "src/threads",
+      "responsibility": "Client Threads Graph API: buat media container, polling status, publish post, sync Insights historis, dan refresh long-lived token.",
+      "fr_refs": ["FR-005", "FR-008", "FR-009"],
+      "depends_on": ["db"],
+      "exposes": ["publish_threads_post()", "sync_insights()", "refresh_long_lived_token()"],
+      "agent_file": "src/threads/agents.md"
+    },
+    {
+      "id": "media_server",
+      "folder": "src/media_server",
+      "responsibility": "Server FastAPI minimal yang menyajikan temporary signed HTTPS URL untuk foto/video agar dapat diunduh server Meta saat publish.",
+      "fr_refs": ["FR-008"],
+      "depends_on": ["db"],
+      "exposes": ["create_signed_media_url()", "serve_signed_media()"],
+      "agent_file": "src/media_server/agents.md"
+    },
+    {
+      "id": "scheduler",
+      "folder": "src/scheduler",
+      "responsibility": "APScheduler persisten: menjalankan job publish tepat waktu, sync Insights berkala, dan auto-refresh token Threads.",
+      "fr_refs": ["FR-005", "FR-008", "FR-009"],
+      "depends_on": ["threads", "media_server", "bot", "db"],
+      "exposes": ["schedule_post()", "run_due_posts()", "run_insights_sync()"],
+      "agent_file": "src/scheduler/agents.md"
+    },
+    {
+      "id": "db",
+      "folder": "src/db",
+      "responsibility": "Skema SQLite, koneksi, dan repository untuk posts, insights_history, dan auth_tokens.",
+      "fr_refs": ["FR-002", "FR-005", "FR-007", "FR-008", "FR-009"],
+      "depends_on": [],
+      "exposes": ["PostRepository", "InsightsRepository", "TokenRepository"],
+      "agent_file": "src/db/agents.md"
+    }
+  ],
+  "data_flows": [
+    { "from": "Telegram User", "to": "bot", "description": "Kirim /newpost, PDF/DOCX, foto/video, dan klik Approve/Regenerate" },
+    { "from": "bot", "to": "pipeline", "description": "Picu pemrosesan materi dan regenerate draf" },
+    { "from": "pipeline", "to": "extractors", "description": "Ekstrak teks PDF/DOCX dan keyframe video" },
+    { "from": "pipeline", "to": "ai", "description": "Analisis visual media + generate caption & jam upload via Nous Hermes" },
+    { "from": "pipeline", "to": "db", "description": "Baca agregasi insights_history dan simpan draf post" },
+    { "from": "scheduler", "to": "threads", "description": "Publish post terjadwal, sync insights, dan refresh token" },
+    { "from": "threads", "to": "media_server", "description": "Gunakan signed HTTPS URL untuk upload container media ke Meta" }
+  ],
+  "run_commands": {
+    "install": ".venv/bin/pip install -r requirements.txt",
+    "dev": "PYTHONPATH=. ./.venv/bin/python -m src.main",
+    "test": "PYTHONPATH=. ./.venv/bin/pytest -v",
+    "lint": "",
+    "build": ""
+  },
+  "external_integrations": [
+    "Telegram Bot API",
+    "Nous Hermes API (OpenAI-compatible free tier)",
+    "Vision AI Adapter (Gemini Flash free tier / multimodal fallback)",
+    "Meta Threads Graph API"
+  ],
+  "decisions": [
+    {
+      "id": "ADR-001",
+      "title": "Gunakan Python + SQLite + APScheduler untuk VPS Single-User",
+      "reason": "Ekosistem parsing PDF/DOCX, ffmpeg, aiogram, dan FastAPI paling ringkas dan hemat resource di VPS tanpa perlu Redis/PostgreSQL terpisah.",
+      "status": "accepted"
+    },
+    {
+      "id": "ADR-002",
+      "title": "Gunakan Threads Graph API Resmi + Temporary Signed HTTPS Media Server",
+      "reason": "API resmi gratis, stabil untuk auto-publish dan menarik Threads Insights historis; risiko ban jauh lebih rendah dibanding browser automation.",
+      "status": "accepted"
+    },
+    {
+      "id": "ADR-003",
+      "title": "Hybrid AI Pipeline (Vision Adapter + Nous Hermes Copywriter)",
+      "reason": "Mayoritas model Nous Hermes free bersifat text-only; memisahkan ekstraksi visual ke Vision Adapter memastikan foto & video tetap dianalisis sebelum Nous menulis caption.",
+      "status": "accepted"
+    }
+  ]
+}

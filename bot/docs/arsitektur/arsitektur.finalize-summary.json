@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/arrafi/Proyek/threads/docs/arsitektur/arsitektur.archify.json",
+    "sha256": "c2c31e84e84d878de2b20c6b6f25acb4c986f86b95573243b832521b23a789aa",
+    "bytes": 4260
+  },
+  "artifact": {
+    "path": "/home/arrafi/Proyek/threads/docs/arsitektur/arsitektur.html",
+    "sha256": "bc76728c11c439ccf847692c06efdf509c8815a3e2ef89867e518eec3b331f2f",
+    "bytes": 949160
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/arrafi/Proyek/threads/docs/arsitektur/arsitektur.finalize.json",
+    "summaryReceipt": "/home/arrafi/Proyek/threads/docs/arsitektur/arsitektur.finalize-summary.json",
+    "browserCheckReceipt": "/home/arrafi/Proyek/threads/docs/arsitektur/arsitektur.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.2",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-28T09:22:24.238Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 20615,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

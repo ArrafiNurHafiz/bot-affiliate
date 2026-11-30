@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+*.db
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.superpowers/
+.pytest_cache/
+media/
+tmp/

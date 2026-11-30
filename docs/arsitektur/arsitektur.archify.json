@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Arsitektur ShopCatalog — Katalog Affiliate Shopee",
+    "output": "docs/arsitektur/arsitektur.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "visitor",
+      "type": "external",
+      "label": "Pengunjung Publik",
+      "sublabel": "Mobile / Desktop (dari Threads)"
+    },
+    {
+      "id": "telegram_bot",
+      "type": "external",
+      "label": "Bot Telegram (VPS)",
+      "sublabel": "Auto-post Threads & Katalog"
+    },
+    {
+      "id": "catalog_ui",
+      "type": "frontend",
+      "label": "Catalog UI",
+      "sublabel": "Next.js (Netflix Layout + Duolingo)"
+    },
+    {
+      "id": "bot_api",
+      "type": "backend",
+      "label": "Bot Ingestion API",
+      "sublabel": "/api/v1/* (Bearer Auth)"
+    },
+    {
+      "id": "redirect_handler",
+      "type": "backend",
+      "label": "Redirect Tracker",
+      "sublabel": "GET /go/[id] -> 302 Shopee"
+    },
+    {
+      "id": "shopee_resolver",
+      "type": "backend",
+      "label": "Shopee Link Resolver",
+      "sublabel": "Whitelist + OG Image Extractor"
+    },
+    {
+      "id": "postgres_db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Neon / Supabase (Prisma ORM)"
+    },
+    {
+      "id": "shopee_web",
+      "type": "external",
+      "label": "Shopee",
+      "sublabel": "Target Affiliate & OG Metadata"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Vercel Serverless Runtime",
+      "wraps": ["catalog_ui", "bot_api", "redirect_handler", "shopee_resolver"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "visitor-browse",
+      "from": "visitor",
+      "to": "catalog_ui",
+      "label": "Browse & Cari",
+      "variant": "emphasis"
+    },
+    {
+      "id": "visitor-click",
+      "from": "visitor",
+      "to": "redirect_handler",
+      "label": "Klik Produk",
+      "variant": "emphasis"
+    },
+    {
+      "id": "redirect-to-shopee",
+      "from": "redirect_handler",
+      "to": "shopee_web",
+      "label": "302 Affiliate",
+      "variant": "emphasis"
+    },
+    {
+      "id": "redirect-log-db",
+      "from": "redirect_handler",
+      "to": "postgres_db",
+      "label": "+1 Click"
+    },
+    {
+      "id": "ui-read-db",
+      "from": "catalog_ui",
+      "to": "postgres_db",
+      "label": "SSR / ISR Query"
+    },
+    {
+      "id": "bot-push-api",
+      "from": "telegram_bot",
+      "to": "bot_api",
+      "label": "REST + API Key",
+      "variant": "security"
+    },
+    {
+      "id": "api-resolve-shopee",
+      "from": "bot_api",
+      "to": "shopee_resolver",
+      "label": "Resolve Link"
+    },
+    {
+      "id": "resolver-fetch-shopee",
+      "from": "shopee_resolver",
+      "to": "shopee_web",
+      "label": "Fetch OG Image",
+      "variant": "dashed"
+    },
+    {
+      "id": "api-write-db",
+      "from": "bot_api",
+      "to": "postgres_db",
+      "label": "Simpan Produk"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Frontend & UX",
+      "items": [
+        "Layout Netflix: Hero Banner + Category Swimlanes",
+        "Style Duolingo: Tactile 3D buttons & rounded cards",
+        "ISR caching Vercel untuk TTFB cepat"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Bot Integration",
+      "items": [
+        "Tanpa Admin Web UI; dikelola penuh oleh Bot VPS",
+        "Bearer BOT_API_KEY + validasi Zod",
+        "Auto-fetch og:image dengan fallback aman"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Security & Tracking",
+      "items": [
+        "Whitelist domain Shopee (anti-SSRF) pada resolver",
+        "Atomic clickCount increment di /go/[id]"
+      ]
+    }
+  ]
+}

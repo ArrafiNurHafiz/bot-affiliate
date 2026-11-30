@@ -1,0 +1,114 @@
+{
+  "project": "shop-affiliate-catalog",
+  "version": "1.0.0",
+  "updated": "2026-11-30",
+  "prd_ref": "PRD.md@v1.0",
+  "tech_stack": {
+    "frontend": ["Next.js (App Router)", "React", "TypeScript", "Tailwind CSS", "Lucide React"],
+    "backend": ["Next.js Route Handlers (Serverless API)", "Zod"],
+    "database": ["PostgreSQL (Neon / Supabase)", "Prisma ORM"],
+    "infra": ["Vercel"]
+  },
+  "layers": [
+    { "id": "ui", "name": "Catalog UI (Netflix Layout + Duolingo Style)", "folders": ["src/app", "src/components"], "depends_on": ["catalog_service"] },
+    { "id": "api", "name": "Bot Ingestion & Redirect API", "folders": ["src/app/api/v1", "src/app/go"], "depends_on": ["auth_guard", "catalog_service", "shopee_resolver"] },
+    { "id": "domain", "name": "Domain Services & Resolvers", "folders": ["src/lib"], "depends_on": ["db"] },
+    { "id": "db", "name": "Persistence Layer", "folders": ["prisma"], "depends_on": [] }
+  ],
+  "modules": [
+    {
+      "id": "catalog_ui",
+      "folder": "src/components",
+      "responsibility": "Menampilkan Hero Banner, Category Swimlanes ala Netflix, Search/Filter Grid, dan ProductCard bergaya taktil Duolingo.",
+      "fr_refs": ["FR-004", "FR-005"],
+      "depends_on": ["catalog_service"],
+      "exposes": ["CatalogView", "HeroBanner", "CategorySwimlane", "ProductCard"],
+      "agent_file": "src/components/agents.md"
+    },
+    {
+      "id": "bot_api",
+      "folder": "src/app/api/v1",
+      "responsibility": "Menyediakan endpoint REST terautentikasi untuk Bot Telegram VPS (CRUD produk, preview link, statistik).",
+      "fr_refs": ["FR-001", "FR-003", "FR-007"],
+      "depends_on": ["auth_guard", "shopee_resolver", "catalog_service"],
+      "exposes": ["POST /api/v1/products", "GET /api/v1/products", "PATCH /api/v1/products/[id]", "DELETE /api/v1/products/[id]", "POST /api/v1/preview", "GET /api/v1/stats"],
+      "agent_file": "src/app/api/v1/agents.md"
+    },
+    {
+      "id": "redirect_handler",
+      "folder": "src/app/go",
+      "responsibility": "Mencatat klik produk secara atomik dan mengarahkan pengunjung (302 Redirect) ke link affiliate Shopee.",
+      "fr_refs": ["FR-006"],
+      "depends_on": ["catalog_service"],
+      "exposes": ["GET /go/[id]"],
+      "agent_file": "src/app/go/agents.md"
+    },
+    {
+      "id": "shopee_resolver",
+      "folder": "src/lib/resolver",
+      "responsibility": "Memvalidasi domain whitelist Shopee (anti-SSRF), mengikuti redirect shortlink, dan mengekstrak og:image serta og:title dengan fallback aman.",
+      "fr_refs": ["FR-002", "FR-007"],
+      "depends_on": [],
+      "exposes": ["resolveShopeeMetadata(url)"],
+      "agent_file": "src/lib/resolver/agents.md"
+    },
+    {
+      "id": "auth_guard",
+      "folder": "src/lib/auth",
+      "responsibility": "Memvalidasi Bearer API Key untuk endpoint Bot Telegram menggunakan perbandingan constant-time.",
+      "fr_refs": ["FR-001", "FR-003"],
+      "depends_on": [],
+      "exposes": ["verifyBotApiKey(request)"],
+      "agent_file": "src/lib/auth/agents.md"
+    },
+    {
+      "id": "catalog_service",
+      "folder": "src/lib/db",
+      "responsibility": "Akses data terstruktur ke PostgreSQL melalui Prisma ORM untuk produk, kategori, dan increment klik.",
+      "fr_refs": ["FR-001", "FR-003", "FR-004", "FR-005", "FR-006"],
+      "depends_on": [],
+      "exposes": ["prisma", "getCatalogSections()", "createProduct()", "incrementClickCount()"],
+      "agent_file": "src/lib/db/agents.md"
+    }
+  ],
+  "data_flows": [
+    { "from": "Telegram Bot (VPS)", "to": "bot_api", "description": "HTTPS POST /api/v1/products + Bearer BOT_API_KEY" },
+    { "from": "bot_api", "to": "shopee_resolver", "description": "Resolve shortlink & ekstrak og:image/og:title" },
+    { "from": "bot_api", "to": "catalog_service", "description": "Simpan produk & kategori ke PostgreSQL" },
+    { "from": "Pengunjung Publik", "to": "catalog_ui", "description": "Browse kategori horizontal & cari produk" },
+    { "from": "Pengunjung Publik", "to": "redirect_handler", "description": "Klik CTA -> /go/[id] -> increment klik -> 302 ke Shopee" }
+  ],
+  "run_commands": {
+    "install": "npm install",
+    "dev": "npm run dev",
+    "test": "npm test",
+    "lint": "npm run lint",
+    "build": "npm run build"
+  },
+  "external_integrations": [
+    "Bot Telegram di VPS (mengirim produk sekaligus posting ke Threads)",
+    "Shopee Links & OpenGraph Metadata (shopee.co.id, s.shopee.co.id, shope.ee)",
+    "Vercel Hosting & Edge/CDN",
+    "PostgreSQL Cloud (Neon / Supabase)"
+  ],
+  "decisions": [
+    {
+      "id": "ADR-001",
+      "title": "Next.js App Router + PostgreSQL di Vercel",
+      "reason": "Satu codebase fullstack (UI + API Routes) yang native di Vercel tanpa server terpisah, dan PostgreSQL menjamin persistensi data di lingkungan serverless.",
+      "status": "accepted"
+    },
+    {
+      "id": "ADR-002",
+      "title": "Manajemen Penuh via Bot API (Tanpa Admin Web UI)",
+      "reason": "User sudah menjalankan Bot Telegram di VPS untuk posting ke Threads, sehingga pengelolaan katalog melalui API Key Bearer jauh lebih efisien.",
+      "status": "accepted"
+    },
+    {
+      "id": "ADR-003",
+      "title": "Server-side Shopee Metadata Resolver dengan Fallback & Whitelist SSRF",
+      "reason": "Otomatis mengambil og:image dari link Shopee sambil melindungi server dari SSRF dan menjaga alur bot tetap sukses jika WAF Shopee memblokir request.",
+      "status": "accepted"
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/arrafi/RAFI/shop/docs/arsitektur/arsitektur.archify.json",
+    "sha256": "b46e7e785989317e08b3bf5cdc1218e3926da82cd4786aae9b67a8b2f439003e",
+    "bytes": 3763
+  },
+  "artifact": {
+    "path": "/home/arrafi/RAFI/shop/docs/arsitektur/arsitektur.html",
+    "sha256": "4744268b64aaec6acbafc67a990c0f92e547ea7d3818785ef8ea076ed74da8af",
+    "bytes": 942686
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/arrafi/RAFI/shop/docs/arsitektur/arsitektur.finalize.json",
+    "summaryReceipt": "/home/arrafi/RAFI/shop/docs/arsitektur/arsitektur.finalize-summary.json",
+    "browserCheckReceipt": "/home/arrafi/RAFI/shop/docs/arsitektur/arsitektur.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.2",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-30T06:22:33.866Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6670,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 2
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "visitor-browse",
+            "from": "visitor",
+            "to": "catalog_ui",
+            "label": "Browse &amp; Cari",
+            "collectionIndex": 0,
+            "artifactIndex": 1
+          },
+          "right": {
+            "id": "api-resolve-shopee",
+            "from": "bot_api",
+            "to": "shopee_resolver",
+            "label": "Resolve Link",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "point": [
+            469.40000000000003,
+            190
+          ]
+        },
+        {
+          "left": {
+            "id": "visitor-click",
+            "from": "visitor",
+            "to": "redirect_handler",
+            "label": "Klik Produk",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "right": {
+            "id": "api-resolve-shopee",
+            "from": "bot_api",
+            "to": "shopee_resolver",
+            "label": "Resolve Link",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "point": [
+            336.3,
+            190
+          ]
+        }
+      ],
+      "detours": [],
+      "truncated": false
+    },
+    "hints": [
+      "visitor → catalog_ui crosses bot_api → shopee_resolver: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "visitor → redirect_handler crosses bot_api → shopee_resolver: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}

@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #ffffff;
+  --bg-surface: #f7f7f7;
+  --bg-card: #ffffff;
+  --bg-hero: #fff4ec;
+
+  --text-primary: #3c3c3c;
+  --text-secondary: #777777;
+  --text-inverse: #ffffff;
+
+  --border-default: #e5e5e5;
+  --border-strong: #afafaf;
+
+  --brand-primary: #ee4d2d;
+  --brand-primary-shadow: #c83519;
+  --brand-secondary: #58cc02;
+  --brand-secondary-shadow: #46a302;
+
+  --accent-blue: #1cb0f6;
+  --accent-blue-shadow: #1899d6;
+  --accent-gold: #ffc800;
+
+  --semantic-danger: #ff4b4b;
+  --semantic-warning: #ff9600;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-nunito), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Duolingo-inspired tactile 3D button press */
+.duo-btn-primary {
+  background-color: var(--brand-primary);
+  color: var(--text-inverse);
+  border: 2px solid var(--brand-primary-shadow);
+  border-bottom-width: 4px;
+  border-radius: var(--radius-md);
+  transition: transform 120ms ease, filter 120ms ease, border-bottom-width 120ms ease;
+}
+
+.duo-btn-primary:hover {
+  filter: brightness(1.05);
+}
+
+.duo-btn-primary:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.duo-btn-outline {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  border: 2px solid var(--border-default);
+  border-bottom-width: 4px;
+  border-radius: var(--radius-md);
+  transition: transform 120ms ease, border-color 120ms ease, border-bottom-width 120ms ease;
+}
+
+.duo-btn-outline:hover {
+  border-color: var(--border-strong);
+}
+
+.duo-btn-outline:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.duo-card {
+  background-color: var(--bg-card);
+  border: 2px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 0 var(--border-default);
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.duo-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: 0 6px 0 var(--border-strong);
+}
+
+/* Hide scrollbars cleanly for Netflix-style horizontal swimlanes */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duo-btn-primary,
+  .duo-btn-outline,
+  .duo-card {
+    transition: none;
+  }
+  .duo-card:hover,
+  .duo-btn-primary:active,
+  .duo-btn-outline:active {
+    transform: none;
+  }
+}

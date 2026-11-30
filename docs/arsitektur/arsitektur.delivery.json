@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "0a719c1b-acab-4c87-83f8-9b06180d149f",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/arrafi/RAFI/shop/docs/arsitektur/arsitektur.archify.json",
+  "output": "/home/arrafi/RAFI/shop/docs/arsitektur/arsitektur.html",
+  "specification": {
+    "sha256": "b46e7e785989317e08b3bf5cdc1218e3926da82cd4786aae9b67a8b2f439003e",
+    "bytes": 3763
+  },
+  "artifact": {
+    "sha256": "4744268b64aaec6acbafc67a990c0f92e547ea7d3818785ef8ea076ed74da8af",
+    "bytes": 942686
+  }
+}

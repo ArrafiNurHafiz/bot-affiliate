@@ -18,6 +18,8 @@ from src.extractors.document import extract_document_text
 from src.extractors.video import extract_video_keyframes
 from src.scheduler.best_time import compute_best_slot_wib
 
+logger = logging.getLogger(__name__)
+
 _WIB_TZ = ZoneInfo("Asia/Jakarta")
 
 
